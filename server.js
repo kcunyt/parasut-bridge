@@ -240,7 +240,7 @@ if (!savedSecret || setupKey !== savedSecret) {
   return res.sendStatus(401);
 }
 
-    if (!/^[A-Za-z0-9]{64}$/.test(WEBHOOK_SECRET)) {
+   if (!/^[A-Fa-f0-9]{64}$/.test(WEBHOOK_SECRET.trim())) {
       return res.status(400).json({
         error: 'PARASUT_WEBHOOK_SECRET 64 harf/rakam olmalı.'
       });
