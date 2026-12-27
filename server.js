@@ -270,6 +270,8 @@ app.post('/api/webhooks/inbound-e-invoice/register', async (req, res) => {
     );
 
     const data = await response.json().catch(() => ({}));
+    console.log('PARASUT WEBHOOK REGISTER STATUS:', response.status);
+console.log('PARASUT WEBHOOK REGISTER RESPONSE:', JSON.stringify(data));
     return res.status(response.status).json(data);
   } catch (error) {
     return res.status(500).json({ error: error.message });
