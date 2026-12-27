@@ -1,5 +1,6 @@
-const express = require('express');
-const crypto = require('crypto');
+
+import express from 'express';
+import crypto from 'crypto';
 
 const app = express();
 
@@ -75,7 +76,10 @@ app.get('/oauth/callback', async (req, res) => {
       return res.status(response.status).json(data);
     }
 
-    tokenSet = data;
+    tokenSet = {
+      ...data,
+      expires_at: Date.now() + (data.expires_in || 300) * 1000
+    };
 
     res.send('Paraşüt OAuth bağlantısı başarılı. Token bellekte saklandı.');
   } catch (error) {
@@ -88,19 +92,12 @@ async function getAccessToken() {
     throw new Error('Önce /oauth/start adresinden OAuth bağlantısı kurun.');
   }
 
-  if (tokenSet.expires_at && Date.now() < tokenSet.expires_at) {
+  if (Date.now() < tokenSet.expires_at - 60000) {
     return tokenSet.access_token;
   }
 
-  if (tokenSet.expires_in && tokenSet.created_at) {
-    const expiry = tokenSet.created_at + tokenSet.expires_in * 1000;
-
-    if (Date.now() < expiry - 60000) {
-      return tokenSet.access_token;
-    }
-  }
-
   if (!tokenSet.refresh_token) {
+    tokenSet = null;
     throw new Error('Token süresi doldu. Yeniden OAuth bağlantısı kurun.');
   }
 
@@ -124,7 +121,11 @@ async function getAccessToken() {
     throw new Error('Token yenilenemedi. Yeniden OAuth bağlantısı kurun.');
   }
 
-  tokenSet = data;
+  tokenSet = {
+    ...data,
+    expires_at: Date.now() + (data.expires_in || 300) * 1000
+  };
+
   return tokenSet.access_token;
 }
 
