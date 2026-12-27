@@ -232,11 +232,13 @@ app.get('/api/inbound-e-invoices', (req, res) => {
 // Bu işlem API üzerinde kayıt oluşturduğu için setup anahtarı ister.
 app.post('/api/webhooks/inbound-e-invoice/register', async (req, res) => {
   try {
-    const setupKey = req.get('X-Webhook-Setup-Key');
+    const setupKey = (req.get('X-Webhook-Setup-Key') || '').trim();
+const savedSecret = (WEBHOOK_SECRET || '').trim();
 
-    if (!WEBHOOK_SECRET || setupKey !== WEBHOOK_SECRET) {
-      return res.sendStatus(401);
-    }
+if (!savedSecret || setupKey !== savedSecret) {
+  console.log('Webhook key mismatch. Header length:', setupKey.length, 'Env length:', savedSecret.length);
+  return res.sendStatus(401);
+}
 
     if (!/^[A-Za-z0-9]{64}$/.test(WEBHOOK_SECRET)) {
       return res.status(400).json({
