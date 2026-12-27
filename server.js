@@ -285,3 +285,23 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Paraşüt bridge running on port ${PORT}`);
 });
+app.get('/api/e-invoice-inboxes', async (req, res) => {
+  try {
+    const token = await getAccessToken();
+
+    const response = await fetch(
+      `https://api.parasut.com/v4/${COMPANY_ID}/e_invoice_inboxes`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json'
+        }
+      }
+    );
+
+    const data = await response.json();
+    res.status(response.status).json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
