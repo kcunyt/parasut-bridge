@@ -165,7 +165,7 @@ app.get('/api/purchase-bills', async (req, res) => {
     const token = await getAccessToken();
 
     const response = await fetch(
-      `https://api.parasut.com/v4/${COMPANY_ID}/purchase_bills?include=active_e_document`
+      `https://api.parasut.com/v4/${COMPANY_ID}/purchase_bills?include=active_e_document`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
