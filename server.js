@@ -1,4 +1,3 @@
-
 import express from 'express';
 import crypto from 'crypto';
 
@@ -23,8 +22,6 @@ let tokenSet = null;
 let verifier = null;
 let oauthState = null;
 
-// Webhook olaylarını geçici bellekte tutar.
-// Render yeniden başlarsa bu liste sıfırlanır.
 const inboundInvoices = [];
 
 app.get('/', (req, res) => {
@@ -181,7 +178,27 @@ app.get('/api/purchase-bills', async (req, res) => {
   }
 });
 
-// Paraşüt webhook: gelen e-Fatura olaylarını alır.
+app.get('/api/e-invoice-inboxes', async (req, res) => {
+  try {
+    const token = await getAccessToken();
+
+    const response = await fetch(
+      `https://api.parasut.com/v4/${COMPANY_ID}/e_invoice_inboxes`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json'
+        }
+      }
+    );
+
+    const data = await response.json();
+    res.status(response.status).json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 app.post('/webhooks/parasut', express.json({ limit: '5mb' }), (req, res) => {
   const received = Buffer.from(req.get('X-Client-Key') || '');
   const expected = Buffer.from(WEBHOOK_SECRET || '');
@@ -220,7 +237,6 @@ app.post('/webhooks/parasut', express.json({ limit: '5mb' }), (req, res) => {
   return res.sendStatus(200);
 });
 
-// Webhook ile alınan gelen e-Faturaları görüntüleme.
 app.get('/api/inbound-e-invoices', (req, res) => {
   res.json({
     count: inboundInvoices.length,
@@ -228,19 +244,16 @@ app.get('/api/inbound-e-invoices', (req, res) => {
   });
 });
 
-// Webhook aboneliğini Paraşüt'te oluşturur.
-// Bu işlem API üzerinde kayıt oluşturduğu için setup anahtarı ister.
 app.post('/api/webhooks/inbound-e-invoice/register', async (req, res) => {
   try {
     const setupKey = (req.get('X-Webhook-Setup-Key') || '').trim();
-const savedSecret = (WEBHOOK_SECRET || '').trim();
+    const savedSecret = (WEBHOOK_SECRET || '').trim();
 
-if (!savedSecret || setupKey !== savedSecret) {
-  console.log('Webhook key mismatch. Header length:', setupKey.length, 'Env length:', savedSecret.length);
-  return res.sendStatus(401);
-}
+    if (!savedSecret || setupKey !== savedSecret) {
+      return res.sendStatus(401);
+    }
 
-   if (!/^[A-Fa-f0-9]{64}$/.test(WEBHOOK_SECRET.trim())) {
+    if (!/^[A-Fa-f0-9]{64}$/.test(WEBHOOK_SECRET.trim())) {
       return res.status(400).json({
         error: 'PARASUT_WEBHOOK_SECRET 64 harf/rakam olmalı.'
       });
@@ -272,11 +285,9 @@ if (!savedSecret || setupKey !== savedSecret) {
     );
 
     const data = await response.json().catch(() => ({}));
-    console.log('PARASUT WEBHOOK REGISTER STATUS:', response.status);
-console.log('PARASUT WEBHOOK REGISTER RESPONSE:', JSON.stringify(data));
     return res.status(response.status).json(data);
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    res.status(500).json({ error: error.message });
   }
 });
 
@@ -284,24 +295,4 @@ const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
   console.log(`Paraşüt bridge running on port ${PORT}`);
-});
-app.get('/api/e-invoice-inboxes', async (req, res) => {
-  try {
-    const token = await getAccessToken();
-
-    const response = await fetch(
-      `https://api.parasut.com/v4/${COMPANY_ID}/e_invoice_inboxes`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json'
-        }
-      }
-    );
-
-    const data = await response.json();
-    res.status(response.status).json(data);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
 });
